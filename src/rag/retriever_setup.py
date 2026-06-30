@@ -12,7 +12,17 @@ from langchain_community.vectorstores import FAISS
 
 from src.core.config import settings
 
-embeddings = OpenAIEmbeddings()
+# Lazily initialised to avoid crashing on startup when the API key is missing
+_embeddings = None
+
+
+def get_embeddings() -> OpenAIEmbeddings:
+    """Return a cached OpenAIEmbeddings instance (created on first call)."""
+    global _embeddings
+    if _embeddings is None:
+        _embeddings = OpenAIEmbeddings()
+    return _embeddings
+
 
 # Global variable to store the FAISS vectorstore instance
 # This ensures get_retriever() can access documents stored by retriever_chain()
@@ -42,7 +52,7 @@ def retriever_chain(chunks: list[Document]):
         # )
         vectorstore = FAISS.from_documents(
             documents=chunks,
-            embedding=embeddings
+            embedding=get_embeddings()
         )
 
         # Store the vectorstore globally so get_retriever() can access it
@@ -98,7 +108,7 @@ def get_retriever():
 
             _faiss_vectorstore = FAISS.from_documents(
                 documents=[dummy_doc],
-                embedding=embeddings
+                embedding=get_embeddings()
             )
             retriever = _faiss_vectorstore.as_retriever()
 
